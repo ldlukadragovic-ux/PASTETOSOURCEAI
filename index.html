@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Source Finder - Text & Image Search</title>
+<style>
+  body {
+    background: #121212;
+    color: #eee;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    max-width: 600px;
+    margin: auto;
+    padding: 2rem;
+  }
+  textarea, input[type="file"], button {
+    width: 100%;
+    padding: 1rem;
+    margin: 0.5rem 0;
+    border-radius: 8px;
+    border: none;
+    font-size: 1rem;
+    background: #1e1e22;
+    color: #eee;
+  }
+  button {
+    background-color: #61dafb;
+    color: #000;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button:hover {
+    background-color: #21a1f1;
+  }
+  button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+  #loading {
+    font-style: italic;
+    margin-top: 0.5rem;
+    color: #bbb;
+  }
+</style>
+</head>
+<body>
+
+<h1>Source Finder - Text & Image Search</h1>
+
+<textarea id="textInput" placeholder="Type or paste text here to find its original source"></textarea>
+<button id="searchTextBtn">Search Text Source</button>
+
+<input type="file" id="imageInput" accept="image/*" />
+<button id="searchImageBtn">Upload Image & Search Text Source</button>
+
+<div id="loading"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js"></script>
+
+<script>
+  const textInput = document.getElementById('textInput');
+  const searchTextBtn = document.getElementById('searchTextBtn');
+  const imageInput = document.getElementById('imageInput');
+  const searchImageBtn = document.getElementById('searchImageBtn');
+  const loadingDiv = document.getElementById('loading');
+
+  // Function to open Google search for exact quoted text
+  function searchGoogle(query) {
+    const encoded = encodeURIComponent('"' + query.trim() + '"');
+    const url = `https://www.google.com/search?q=${encoded}`;
+    window.open(url, '_blank');
+  }
+
+  searchTextBtn.addEventListener('click', () => {
+    const query = textInput.value.trim();
+    if (!query) {
+      alert('Please enter some text to search!');
+      return;
+    }
+    searchGoogle(query);
+  });
+
+  searchImageBtn.addEventListener('click', () => {
+    if (!imageInput.files.length) {
+      alert('Please upload an image first!');
+      return;
+    }
+    loadingDiv.textContent = 'Extracting text from image...';
+
+    Tesseract.recognize(
+      imageInput.files[0],
+      'eng',
+      {
+        logger: m => {
+          loadingDiv.textContent = `OCR Progress: ${Math.round(m.progress * 100)}%`;
+        }
+      }
+    ).then(({ data: { text } }) => {
+      loadingDiv.textContent = '';
+      if (text.trim()) {
+        textInput.value = text;
+        searchGoogle(text);
+      } else {
+        alert('No text found in image.');
+      }
+    }).catch(err => {
+      loadingDiv.textContent = '';
+      alert('OCR failed: ' + err.message);
+    });
+  });
+</script>
+
+</body>
+</html>
